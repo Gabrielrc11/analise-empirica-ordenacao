@@ -4,9 +4,9 @@
 
 Preencha os dados abaixo para identificar a autoria do trabalho.
 
-- Nome:
-- Email:
-- Turma:
+- Nome: Jônatas Silva Soares
+- Email: jonatassoaresti@gmail.com  
+- Turma: 01
 
 ## Indique quais algoritmos foram implementados nos experimentos
 
