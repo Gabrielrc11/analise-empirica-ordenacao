@@ -20,7 +20,7 @@ using std::function;
 //== ALIASES
 
 /// Data type we are working with.
-using value_type = long int;
+using value_type = unsigned long;
 /// Size type.
 using size_type = long int;
 /// Comparator alias (necessary to create a SortingCollection object).
@@ -67,7 +67,7 @@ struct FormattingOptions {
 };
 
 /// Comparison function for the test experiment.
-constexpr bool compare(const int &a, const int &b) { return (a < b); }
+constexpr bool compare(const value_type &a, const value_type &b) { return (a < b); }
 
 //== The main function, entry point.
 int main(int argc, char *argv[]) {
