@@ -13,6 +13,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <cstring>
 using std::function;
 
 #include "lib/sorting.h"
@@ -51,11 +52,10 @@ void print_diff(const std::chrono::time_point<std::chrono::steady_clock> &start,
 struct RunningOptions {
   constexpr static size_t min_sample_sz{256};     //!< Minimum sample size.
   constexpr static size_t max_sample_sz{1048576}; //!< Maximum sample size.
-  constexpr static int n_samples{33}; //!< The number of samples to collect.
-  constexpr static short n_runs{5};   //!< How many runs per average.
-  /// Returns the sample size step, based on the `[min,max]` sample sizes and #
-  /// of samples.
-  static size_type sample_step() {
+  int n_samples{33}; //!< The number of samples to collect.
+  int n_runs{5};   //!< How many runs per average.
+  std::vector<std::string> algorithms;
+  size_type sample_step() {
     return static_cast<float>(max_sample_sz - min_sample_sz) / (n_samples - 1);
   }
 };
@@ -84,9 +84,103 @@ std::vector<SortingAlgorithm> algorithms{
 /// Comparison function for the test experiment.
 constexpr bool compare(const value_type &a, const value_type &b) { return (a < b); }
 
+void usage(std::string_view msg = "") {
+  if (!msg.empty()) {
+    std::cerr << msg << "\n\n";
+  } 
+
+  std::cout << "Usage: Algorithm Analysis [<options>]\n"
+            << "  --samples n   Number of samples to collect.\n"
+            << "  --runs n      Number of runs per average.\n"
+            << "  --insertion    Run the insertion sort algorithm.\n"
+            << "  --selection    Run the selection sort algorithm.\n"
+            << "  --bubble       Run the bubble sort algorithm.\n"
+            << "  --shell        Run the shell sort algorithm.\n"
+            << "  --quick        Run the quick sort algorithm.\n"
+            << "  --merge        Run the merge sort algorithm.\n"
+            << "  --radix        Run the radix sort algorithm.\n"
+            << "  --help        Show this help screen.\n";
+}
+
+void validate_args(int argc, char *argv[], RunningOptions &opts) {
+  for (int i = 1; i < argc; ++i) {
+    if (std::strcmp(argv[i], "--samples") == 0) {
+      if (i + 1 < argc) {
+        try {
+          opts.n_samples = std::stoi(argv[++i]);
+          if (opts.n_samples < 2) {
+            usage("Error: --samples option must be at least 2.");
+            exit(EXIT_FAILURE);
+          }
+        } catch (const std::exception&) {
+          usage("Error: --samples option requires a valid integer argument.");
+          exit(EXIT_FAILURE);
+        }
+      } else {
+        usage("Error: --samples option requires an argument.");
+        exit(EXIT_FAILURE);
+      }
+    } else if (std::strcmp(argv[i], "--runs") == 0) {
+      if (i + 1 < argc) {
+        try {
+          opts.n_runs = std::stoi(argv[++i]);
+          if (opts.n_runs < 1) {
+            usage("Error: --runs option must be a positive integer.");
+            exit(EXIT_FAILURE);
+          }
+        } catch (const std::exception&) {
+          usage("Error: --runs option requires a valid integer argument.");
+          exit(EXIT_FAILURE);
+        }
+      } else {
+        usage("Error: --runs option requires an argument.");
+        exit(EXIT_FAILURE);
+      }
+    } else if (std::strcmp(argv[i], "--insertion") == 0) {
+      opts.algorithms.push_back("insertion");
+    } else if (std::strcmp(argv[i], "--selection") == 0) {
+      opts.algorithms.push_back("selection");
+    } else if (std::strcmp(argv[i], "--bubble") == 0) {
+      opts.algorithms.push_back("bubble");
+    } else if (std::strcmp(argv[i], "--shell") == 0) {
+      opts.algorithms.push_back("shell");
+    } else if (std::strcmp(argv[i], "--quick") == 0) {
+      opts.algorithms.push_back("quick");
+    } else if (std::strcmp(argv[i], "--merge") == 0) {
+      opts.algorithms.push_back("merge");
+    } else if (std::strcmp(argv[i], "--radix") == 0) {
+      opts.algorithms.push_back("radix");
+    } else if (std::strcmp(argv[i], "--help") == 0) {
+      usage();
+      exit(EXIT_SUCCESS);
+    } else {
+      usage("Error: Unknown option: " + std::string(argv[i]));
+      exit(EXIT_FAILURE);
+    }
+  }
+}
+
 //== The main function, entry point.
 int main(int argc, char *argv[]) {
   std::ostringstream data_line;
+  RunningOptions opts;
+  validate_args(argc, argv, opts);
+  std::vector<SortingAlgorithm> selected;
+
+  for (size_t i = 0; i < algorithms.size(); ++i) {
+    auto it = algorithms[i];
+    bool chosen{opts.algorithms.empty()};
+    for (size_t j = 0; j < opts.algorithms.size(); ++j) {
+      if (opts.algorithms[j] == it.name) {
+        chosen = true;
+        break;
+      }
+    }
+    if (chosen) {
+      selected.push_back(it);
+    }
+  }
+
   // TODO: Create DataSets here.
   DataSet<value_type> dataset{ALL_RANDOM, SORTED_25};
 
@@ -96,20 +190,20 @@ int main(int argc, char *argv[]) {
     // TODO... out_file
 
     // Sample step defines the increase in size for each new array.
-    size_type sample_step{RunningOptions::sample_step()};
+    size_type sample_step{opts.sample_step()};
     // FOR EACH SAMPLE SIZE DO...
-    for (auto ns{0}; ns < RunningOptions::n_samples; ++ns) {
+    for (auto ns{0}; ns < opts.n_samples; ++ns) {
       // FOR EACH SORTING ALGORITHM DO...
       value_type i = 0;
-      while (i < algorithms.size()) {
+      while (i < selected.size()) {
         // Reset the duration mean
         duration_t elapsed_time_mean{0.0};
         // Get a pointer to the algorithm to run in the list.
-        auto algorithm = algorithms[i];
+        auto algorithm = selected[i];
         // Run each algorithm 'n_run' times and calculate a sample avarage for
         // each dependent variable.
         // FOR EACH RUN DO...
-        for (auto ct_run(0); ct_run < RunningOptions::n_runs; ++ct_run) {
+        for (auto ct_run(0); ct_run < opts.n_runs; ++ct_run) {
           auto start = std::chrono::steady_clock::now();
           //================================================================================
           algorithm.fn(dataset.begin_data(), dataset.end_data(), compare);
