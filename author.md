@@ -4,8 +4,8 @@
 
 Preencha os dados abaixo para identificar a autoria do trabalho.
 
-- Nome: Jônatas Silva Soares
-- Email: jonatassoaresti@gmail.com  
+- Nome: Jônatas Silva Soares / Gabriel Henrique Rocha de Carvalho
+- Email: jonatassoaresti@gmail.com / gabrielhenriquerc11@gmail.com
 - Turma: 01
 
 ## Indique quais algoritmos foram implementados nos experimentos
