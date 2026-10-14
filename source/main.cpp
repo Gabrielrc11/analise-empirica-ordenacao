@@ -66,6 +66,21 @@ struct FormattingOptions {
   constexpr static short precision{3};    //!< Digits length.
 };
 
+struct SortingAlgorithm {
+  std::string name;
+  std::function<void(value_type *, value_type *, Comparator)> fn;
+};
+
+std::vector<SortingAlgorithm> algorithms{
+  {"insertion", sa::insertion<value_type, Comparator>},
+  {"selection", sa::selection<value_type, Comparator>},
+  {"bubble",    sa::bubble<value_type, Comparator>},
+  {"shell",     sa::shell<value_type, Comparator>},
+  {"quick",     sa::quick<value_type, Comparator>},
+  {"merge",     sa::merge<value_type, Comparator>},
+  {"radix",     sa::radix<value_type, Comparator>},
+};
+
 /// Comparison function for the test experiment.
 constexpr bool compare(const value_type &a, const value_type &b) { return (a < b); }
 
@@ -74,9 +89,6 @@ int main(int argc, char *argv[]) {
   std::ostringstream data_line;
   // TODO: Create DataSets here.
   DataSet<value_type> dataset{ALL_RANDOM, SORTED_25};
-  // TODO: Define the list of sorting alg. to run.
-  SortingCollection<value_type, Comparator> collection_algorithm{insertion,
-                                                                 selection};
 
   // FOR EACH DATA SCENARIO DO...
   while (not dataset.has_ended()) {
@@ -88,18 +100,19 @@ int main(int argc, char *argv[]) {
     // FOR EACH SAMPLE SIZE DO...
     for (auto ns{0}; ns < RunningOptions::n_samples; ++ns) {
       // FOR EACH SORTING ALGORITHM DO...
-      while (not collection_algorithm.has_ended()) {
+      value_type i = 0;
+      while (i < algorithms.size()) {
         // Reset the duration mean
         duration_t elapsed_time_mean{0.0};
         // Get a pointer to the algorithm to run in the list.
-        curr_sorting_algo = collection_algorithm.get_algo_code();
+        auto algorithm = algorithms[i];
         // Run each algorithm 'n_run' times and calculate a sample avarage for
         // each dependent variable.
         // FOR EACH RUN DO...
         for (auto ct_run(0); ct_run < RunningOptions::n_runs; ++ct_run) {
           auto start = std::chrono::steady_clock::now();
           //================================================================================
-          curr_sorting_algo(dataset.begin_data(), dataset.end_data(), compare);
+          algorithm.fn(dataset.begin_data(), dataset.end_data(), compare);
           //================================================================================
           auto end = std::chrono::steady_clock::now();
           auto diff(end - start);
@@ -112,6 +125,8 @@ int main(int argc, char *argv[]) {
         // TODO: Store the formatted elapsed time in the data line information.
         data_line << std::chrono::duration<double, std::milli>(
             elapsed_time_mean.count());
+
+        i++;
       }
       // DATA COLLECTION FOR THIS SAMPLE SIZE (ROW) ENDS HERE.
       // Send out data line to the output file.
