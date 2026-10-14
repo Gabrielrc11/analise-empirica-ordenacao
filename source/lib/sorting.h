@@ -12,6 +12,7 @@
 using std::ostringstream;
 #include <iterator>
 using std::next;
+using std::prev;
 using std::ostream_iterator;
 #include <functional>
 using std::function;
@@ -22,6 +23,7 @@ using std::vector;
 using std::array;
 #include <algorithm>
 using std::copy;
+using std::swap;
 using std::for_each;
 using std::max_element;
 #include <cmath>
@@ -98,21 +100,65 @@ void radix(DataType *first, DataType *last, Comparator /*unused*/) {
 /// Implementation of the Insertion Sort algorithm.
 template <typename DataType, typename Compare>
 void insertion(DataType *first, DataType *last, Compare cmp) {
-  // TODO
+  // [first, runner) é a parte já ordenada; insere *runner nela (insert_in_sorted).
+  for (auto runner{first}; runner != last; ++runner) {
+    auto val{*runner}; // Cópia: a posição de runner será sobrescrita no deslocamento.
+    auto it{runner};
+    while (it > first and cmp(val, *(it - 1))) { // Compara com o anterior
+      *it = *(it - 1); // Desloca o anterior uma casa para a direita
+      --it;            // anda pra esquerda
+    }
+    *it = val;
+  }
 }
 //}}} INSERTION SORT
 
 //{{{ SELECTION SORT
+/// Retorna a primeira ocorrência do menor elemento em [first, last).
+template <typename DataType, typename Compare>
+DataType *first_smallest(DataType *first, DataType *last, Compare cmp) {
+  auto smallest{first};
+  while (first != last) {
+    if (cmp(*first, *smallest)) {
+      smallest = first;
+    }
+    ++first;
+  }
+  return smallest;
+}
+
 template <typename DataType, typename Compare>
 void selection(DataType *first, DataType *last, Compare cmp) {
-  // TODO
+  auto runner{first};
+  while (runner != last) {
+    // Procurar o menor elemento no range dos não ordenados: [runner, last)
+    auto smallest = first_smallest(runner, last, cmp);
+    // Troca o menor atual com o primeiro elemento do range dos não ordenados.
+    std::swap(*runner, *smallest);
+    // Avançar o runner, reduzindo intervalo dos não-ordenados
+    ++runner;
+  }
 }
 //}}} SELECTION SORT
 
 //{{{ BUBBLE SORT
 template <typename DataType, typename Compare>
 void bubble(DataType *first, DataType *last, Compare cmp) {
-  // TODO
+  if (first == last) {
+    return;
+  }
+  bool swapped{false};
+  do {
+    swapped = false; // De início nenhuma troca é realizada
+    // A cada passada o maior elemento "borbulha" para o fim do range.
+    for (auto runner{first}; std::next(runner) != last; ++runner) {
+      if (cmp(*std::next(runner), *runner)) {
+        std::swap(*runner, *std::next(runner));
+        swapped = true;
+      }
+    }
+    --last; // O último já está na posição definitiva.
+  } while (swapped and first != last);
 }
 //}}} BUBBLE SORT
 
@@ -131,10 +177,70 @@ void merge(DataType *first, DataType *last, Compare cmp) {
 //}}} MERGE SORT
 
 //{{{ QUICK SORT
+/*!
+ * Reordena [first, last) de modo que os elementos **menores** que o pivô
+ * fiquem antes dele, e os maiores ou iguais, depois.
+ * @note Assume que o pivô é o último elemento do range.
+ * @return Ponteiro para a nova posição do pivô.
+ */
+template <typename DataType, typename Compare>
+DataType *partition(DataType *first, DataType *last, DataType *pivot,
+                    Compare comp) {
+  auto fast{first};
+  auto slow{first};
+  while (fast != pivot) {
+    if (comp(*fast, *pivot)) {
+      std::swap(*slow, *fast);
+      ++slow;
+    }
+    ++fast;
+  }
+  std::swap(*pivot, *slow);
+  return slow; // retorna a posicao do elemento que esta em slow
+}
+
+/*!
+ * Encontra a mediana entre o primeiro, o do meio e o último elemento do range
+ * e a coloca na última posição, para ser usada como pivô pelo `partition`.
+ * Evita o pior caso O(n^2) em arranjos já ordenados ou em ordem inversa.
+ * @note Assume um range não vazio.
+ */
+template <typename DataType, typename Compare>
+void median_of_3(DataType *first, DataType *last, Compare comp) {
+  auto back{std::prev(last)};               // último elemento válido
+  auto median{first + (last - first) / 2};  // elemento do meio
+
+  if (comp(*back, *first)) {     // first > last
+    if (comp(*median, *first)) { // first é o maior -> mediana é o maior entre median e last
+      if (comp(*back, *median)) {
+        std::swap(*median, *back);
+      } // senão last já é a mediana
+    } else { // median >= first > last -> first é a mediana
+      std::swap(*first, *back);
+    }
+  } else {                       // first <= last
+    if (comp(*median, *back)) {  // last é o maior -> mediana é o maior entre first e median
+      if (comp(*median, *first)) {
+        std::swap(*first, *back);
+      } else {
+        std::swap(*median, *back);
+      }
+    } // senão median >= last >= first -> last já é a mediana
+  }
+}
+
 /// Quick sort implementation.
 template <typename DataType, typename Compare>
 void quick(DataType *first, DataType *last, Compare comp) {
-  // TODO
+  // Caso base da recursão: 0 ou 1 elemento para ordenar,
+  // neste caso, nada a fazer, já está ordenado.
+  if (std::distance(first, last) <= 1) {
+    return;
+  }
+  median_of_3(first, last, comp); // a mediana vai para o fim e vira o pivô
+  auto pivot = partition(first, last, std::prev(last), comp);
+  quick(first, pivot, comp);
+  quick(std::next(pivot), last, comp);
 }
 //}}} QUICK SORT
 }; // namespace sa
