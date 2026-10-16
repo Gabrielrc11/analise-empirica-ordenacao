@@ -1,7 +1,7 @@
 /*!
  * Several types of sorting algorithms that work on a data range.
- * @author Somebody
- * @date May 1st, 2023.
+ * @author Jônatas Soares
+ * @date October 16th, 2026.
  * @file sorting.h
  */
 
