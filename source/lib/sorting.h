@@ -33,18 +33,18 @@ using std::string;
 using std::to_string;
 
 /*
- * Todos os algoritmos deste arquivo têm a MESMA assinatura:
+ * All algorithms in this file share the SAME signature:
  *
- *     void nome(DataType *first, DataType *last, Compare cmp);
+ *     void name(DataType *first, DataType *last, Compare cmp);
  *
- * - Ordenam o range [first, last): `first` aponta para o 1º elemento e `last`
- *   aponta para a posição LOGO DEPOIS do último (não é um elemento válido).
- * - `cmp(a, b)` retorna `true` se `a` deve vir antes de `b` (ou seja, a < b).
- *   Deve ser uma ordem ESTRITA (`<`, nunca `<=`).
- * - Ordenam "no lugar": o resultado fica no próprio range recebido.
+ * - They sort the range [first, last): `first` points to the 1st element and
+ *   `last` points to the position JUST PAST the last one (not a valid element).
+ * - `cmp(a, b)` returns `true` if `a` must come before `b` (i.e., a < b).
+ *   It must be a STRICT order (`<`, never `<=`).
+ * - They sort "in place": the result is left in the range they received.
  *
- * A assinatura igual permite que o main.cpp guarde todos os algoritmos numa
- * lista e chame cada um do mesmo jeito (seção 5.1 do PDF do projeto).
+ * The common signature allows main.cpp to store all algorithms in a list and
+ * call each one the same way (section 5.1 of the project description).
  */
 namespace sa { // sa = sorting algorithms
 /// Prints out the range to a string and returns it to the client.
@@ -63,68 +63,65 @@ template <typename FwrdIt> std::string to_string(FwrdIt first, FwrdIt last) {
  * This function implements the Radix Sorting Algorithm based on the **less
  * significant digit** (LSD).
  *
- * Ideia: em vez de comparar elementos, ordena olhando um DÍGITO por vez, do
- * menos significativo (unidade) para o mais significativo. Em cada passada,
- * os valores são distribuídos em 10 baldes (um por dígito, 0 a 9) e depois
- * recolhidos em ordem, do balde 0 ao 9.
+ * Idea: instead of comparing elements, it sorts by looking at one DIGIT at a
+ * time, from the least significant (units) to the most significant. In each
+ * pass, values are distributed into 10 buckets (one per digit, 0 to 9) and
+ * then collected back in order, from bucket 0 to bucket 9.
  *
- * Por que funciona: cada passada é ESTÁVEL (quem entrou primeiro num balde
- * sai primeiro). Assim, a ordem obtida nos dígitos anteriores é preservada
- * entre os valores que empatam no dígito atual.
+ * Why it works: each pass is STABLE (first in a bucket, first out). Thus, the
+ * order obtained from the previous digits is preserved among values that tie
+ * on the current digit.
  *
- * Exemplo com [ 21 13 12 ]:
- *   - 1ª passada (unidade): baldes 1:[21] 2:[12] 3:[13] -> [ 21 12 13 ]
- *   - 2ª passada (dezena):  balde 1:[12 13] 2:[21]     -> [ 12 13 21 ]
+ * Example with [ 21 13 12 ]:
+ *   - 1st pass (units): buckets 1:[21] 2:[12] 3:[13] -> [ 21 12 13 ]
+ *   - 2nd pass (tens):  buckets 1:[12 13] 2:[21]     -> [ 12 13 21 ]
  *
- * Complexidade: O(d * n) em todos os casos, onde d = nº de dígitos do maior
- * valor. Não depende de como os dados estão organizados.
- * Estável: sim. Memória extra: O(n) (os baldes guardam todos os valores).
+ * Complexity: O(d * n) in all cases, where d = number of digits of the
+ * largest value. It does not depend on how the data is organized.
+ * Stable: yes. Extra memory: O(n) (the buckets hold all values).
  *
  * @note There is no need for a comparison function to be passed as argument.
- * @note Funciona apenas com inteiros NÃO NEGATIVOS (no projeto, o tipo é
+ * @note Works only with NON-NEGATIVE integers (in this project the type is
  * `unsigned long`).
  *
  * @param first Pointer/iterator to the beginning of the range we wish to sort.
  * @param last Pointer/iterator to the location just past the last valid value
  * of the range we wish to sort.
- * @tparam DataType Tipo inteiro dos elementos do range.
+ * @tparam DataType Integer type of the elements in the range.
  * @tparam Comparator A Comparator type function tha returns true if first
- * argument is less than the second argument (não é usado; existe só para manter
- * a mesma assinatura dos outros algoritmos).
+ * argument is less than the second argument (unused; it exists only to keep
+ * the same signature as the other algorithms).
  */
 template <typename DataType, typename Comparator>
 void radix(DataType *first, DataType *last, Comparator /*unused*/) {
-  // Range vazio: nada a ordenar (e não existe "maior elemento" para procurar).
+  // Empty range: nothing to sort (and there is no "largest element" to find).
   if (first == last) {
     return;
   }
   // [1] Determine how many digits the largest integer in the incoming range
   // has.
-  // [1] Descobre quantos dígitos tem o maior valor: divide por 10 até zerar,
-  // contando as divisões. Ex.: 123 -> 12 -> 1 -> 0 = 3 dígitos.
+  // Divide by 10 until it reaches zero, counting the divisions.
+  // E.g.: 123 -> 12 -> 1 -> 0 = 3 digits.
   auto largest{*std::max_element(first, last)};
   size_t n_digits{0};
   do {
     ++n_digits;
     largest /= 10;
   } while (largest > 0);
-  DataType divisor{1}; // 1, 10, 100, ... seleciona o i-ésimo dígito
+  DataType divisor{1}; // 1, 10, 100, ... selects the i-th digit
   // [2] Traverse the entire range 'n_digits' times, from the less significant
   // to the most significant (i.e. from left to right).
-  // [2] Uma passada por dígito, da unidade para o dígito mais significativo.
   for (size_t i{0}; i < n_digits; ++i) {
     // [a]=== Buckets creation.
     // We create the 10 buckets each iteration so that they start empty every
     // time through.
-    // [a] 10 baldes (vetores), um para cada dígito de 0 a 9, recriados vazios
-    // a cada passada.
     std::array<std::vector<DataType>, 10> buckets;
 
     // [b]=== Range traversal and values distriburion into buckets.
     // For each value of the range we need to examine i-th less significant
     // digit so that we can assign the value to the corresponding bucket.
-    // [b] (value / divisor) % 10 isola o dígito atual do valor; o valor vai
-    // para o FIM do balde desse dígito (push_back mantém a estabilidade).
+    // (value / divisor) % 10 isolates the current digit; the value goes to the
+    // END of that digit's bucket (push_back keeps the pass stable).
     std::for_each(first, last, [&](const DataType &value) {
       buckets[(value / divisor) % 10].push_back(value);
     });
@@ -147,14 +144,13 @@ void radix(DataType *first, DataType *last, Comparator /*unused*/) {
     // ... copy the bucket's stored values back into the range, and
     // ...at the same time, update the destination pointer for the next
     // iteration.
-    // [c] Recolhe os baldes em ordem (0, 1, ..., 9) de volta para o range.
-    // std::copy retorna a posição logo após o último copiado, que é onde o
-    // próximo balde deve começar.
+    // (std::copy returns the position just past the last copied value, which
+    // is exactly where the next bucket must start.)
     auto dest{first};
     for (const auto &bucket : buckets) {
       dest = std::copy(bucket.begin(), bucket.end(), dest);
     }
-    divisor *= 10; // Próximo dígito.
+    divisor *= 10; // Next digit.
   } // for to traverse the digits.
 }
 //}}} RADIX SORT
@@ -163,57 +159,57 @@ void radix(DataType *first, DataType *last, Comparator /*unused*/) {
 /*!
  * Implementation of the Insertion Sort algorithm.
  *
- * Ideia: mantém uma parte já ordenada à esquerda, [first, runner), e insere
- * cada novo elemento (*runner) na posição certa dessa parte, deslocando para a
- * direita os maiores que ele. É como arrumar cartas na mão.
- * O laço interno é o mesmo do exercício `insert_in_sorted`.
+ * Idea: keeps an already sorted part on the left, [first, runner), and
+ * inserts each new element (*runner) into its correct position in that part,
+ * shifting the larger ones to the right. It is like sorting playing cards in
+ * your hand. The inner loop is the same as in the `insert_in_sorted` exercise.
  *
- * Exemplo com [ 5 2 4 1 ]:
+ * Example with [ 5 2 4 1 ]:
  *   [5] 2 4 1 -> [2 5] 4 1 -> [2 4 5] 1 -> [1 2 4 5]
  *
- * Complexidade:
- * - Melhor caso O(n): vetor já ordenado (o laço interno nunca anda).
- * - Caso médio e pior caso O(n^2): pior caso com o vetor em ordem inversa
- *   (cada elemento anda até o início).
- * Estável: sim. Memória extra: O(1).
+ * Complexity:
+ * - Best case O(n): already sorted array (the inner loop never moves).
+ * - Average and worst case O(n^2): the worst case is an array in reverse
+ *   order (every element walks all the way to the beginning).
+ * Stable: yes. Extra memory: O(1).
  *
- * @param first Ponteiro para o primeiro elemento do range.
- * @param last Ponteiro para a posição logo após o último elemento.
- * @param cmp Retorna `true` se o 1º argumento é menor que o 2º.
- * @tparam DataType Tipo dos elementos.
- * @tparam Compare Tipo da função de comparação.
+ * @param first Pointer to the first element of the range.
+ * @param last Pointer to the position just past the last element.
+ * @param cmp Returns `true` if the 1st argument is less than the 2nd.
+ * @tparam DataType Type of the elements.
+ * @tparam Compare Type of the comparison function.
  */
 template <typename DataType, typename Compare>
 void insertion(DataType *first, DataType *last, Compare cmp) {
-  // [first, runner) é a parte já ordenada; insere *runner nela (insert_in_sorted).
+  // [first, runner) is the sorted part; insert *runner into it (insert_in_sorted).
   for (auto runner{first}; runner != last; ++runner) {
-    auto val{*runner}; // Cópia: a posição de runner será sobrescrita no deslocamento.
-    auto it{runner};   // `it` marca o "buraco" onde val pode entrar.
-    // Enquanto houver alguém à esquerda e ele for maior que val...
-    while (it > first and cmp(val, *(it - 1))) { // Compara com o anterior
-      *it = *(it - 1); // Desloca o anterior uma casa para a direita
-      --it;            // anda pra esquerda
+    auto val{*runner}; // Copy: runner's position will be overwritten by the shifting.
+    auto it{runner};   // `it` marks the "hole" where val may be placed.
+    // While there is someone on the left and it is greater than val...
+    while (it > first and cmp(val, *(it - 1))) { // Compare with the previous one
+      *it = *(it - 1); // Shift the previous one a position to the right
+      --it;            // walk to the left
     }
-    *it = val; // Achou o lugar: ninguém à esquerda é maior que val.
+    *it = val; // Found the spot: nobody on the left is greater than val.
   }
 }
 //}}} INSERTION SORT
 
 //{{{ SELECTION SORT
 /*!
- * Retorna a primeira ocorrência do menor elemento em [first, last).
+ * Returns the first occurrence of the smallest element in [first, last).
  *
- * Percorre o range uma vez guardando a posição do menor visto até agora.
- * Usa `cmp` estrito, então em caso de empate fica com o primeiro encontrado.
+ * Traverses the range once, keeping the position of the smallest seen so far.
+ * Since `cmp` is strict, in case of a tie it keeps the first one found.
  *
- * @note Assume um range não vazio.
- * @return Ponteiro para o menor elemento do range.
+ * @note Assumes a non-empty range.
+ * @return Pointer to the smallest element of the range.
  */
 template <typename DataType, typename Compare>
 DataType *first_smallest(DataType *first, DataType *last, Compare cmp) {
-  auto smallest{first}; // Candidato inicial: o primeiro elemento.
+  auto smallest{first}; // Initial candidate: the first element.
   while (first != last) {
-    if (cmp(*first, *smallest)) { // Achou alguém menor que o candidato?
+    if (cmp(*first, *smallest)) { // Found something smaller than the candidate?
       smallest = first;
     }
     ++first;
@@ -222,36 +218,36 @@ DataType *first_smallest(DataType *first, DataType *last, Compare cmp) {
 }
 
 /*!
- * Implementação do Selection Sort.
+ * Implementation of the Selection Sort algorithm.
  *
- * Ideia: divide o range em [first, runner) já ordenado e [runner, last) não
- * ordenado. A cada passo, SELECIONA o menor elemento da parte não ordenada e o
- * troca com *runner; assim a parte ordenada cresce uma posição.
+ * Idea: splits the range into [first, runner), already sorted, and
+ * [runner, last), not sorted. At each step it SELECTS the smallest element of
+ * the unsorted part and swaps it with *runner, so the sorted part grows by one.
  *
- * Exemplo com [ 5 2 4 1 ]:
- *   menor=1 -> [1] 2 4 5 ; menor=2 -> [1 2] 4 5 ; menor=4 -> [1 2 4] 5
+ * Example with [ 5 2 4 1 ]:
+ *   min=1 -> [1] 2 4 5 ; min=2 -> [1 2] 4 5 ; min=4 -> [1 2 4] 5
  *
- * Complexidade: Θ(n^2) em TODOS os casos, mesmo com o vetor já ordenado,
- * porque a busca pelo menor sempre percorre toda a parte não ordenada.
- * Em compensação faz no máximo n trocas.
- * Estável: não (a troca pode passar um elemento por cima de outro igual).
- * Memória extra: O(1).
+ * Complexity: Θ(n^2) in ALL cases, even with an already sorted array, because
+ * the search for the smallest always scans the whole unsorted part.
+ * On the other hand, it performs at most n swaps.
+ * Stable: no (a swap may move an element past another equal one).
+ * Extra memory: O(1).
  *
- * @param first Ponteiro para o primeiro elemento do range.
- * @param last Ponteiro para a posição logo após o último elemento.
- * @param cmp Retorna `true` se o 1º argumento é menor que o 2º.
- * @tparam DataType Tipo dos elementos.
- * @tparam Compare Tipo da função de comparação.
+ * @param first Pointer to the first element of the range.
+ * @param last Pointer to the position just past the last element.
+ * @param cmp Returns `true` if the 1st argument is less than the 2nd.
+ * @tparam DataType Type of the elements.
+ * @tparam Compare Type of the comparison function.
  */
 template <typename DataType, typename Compare>
 void selection(DataType *first, DataType *last, Compare cmp) {
-  auto runner{first}; // Início da parte NÃO ordenada.
+  auto runner{first}; // Beginning of the UNSORTED part.
   while (runner != last) {
-    // Procurar o menor elemento no range dos não ordenados: [runner, last)
+    // Find the smallest element in the unsorted range: [runner, last)
     auto smallest = first_smallest(runner, last, cmp);
-    // Troca o menor atual com o primeiro elemento do range dos não ordenados.
+    // Swap the current smallest with the first element of the unsorted range.
     std::swap(*runner, *smallest);
-    // Avançar o runner, reduzindo intervalo dos não-ordenados
+    // Move the runner forward, shrinking the unsorted range
     ++runner;
   }
 }
@@ -259,95 +255,96 @@ void selection(DataType *first, DataType *last, Compare cmp) {
 
 //{{{ BUBBLE SORT
 /*!
- * Implementação do Bubble Sort.
+ * Implementation of the Bubble Sort algorithm.
  *
- * Ideia: percorre o range comparando VIZINHOS e trocando os que estão fora de
- * ordem. A cada passada, o maior elemento ainda fora do lugar "borbulha" até o
- * fim do range. Repete até uma passada inteira não fazer nenhuma troca.
+ * Idea: traverses the range comparing NEIGHBORS and swapping those that are
+ * out of order. On each pass, the largest element still out of place
+ * "bubbles up" to the end of the range. Repeats until a whole pass makes no
+ * swap at all.
  *
- * Exemplo com [ 5 2 4 1 ], 1ª passada:
- *   [2 5 4 1] -> [2 4 5 1] -> [2 4 1 5]   (o 5 chegou ao fim)
+ * Example with [ 5 2 4 1 ], 1st pass:
+ *   [2 5 4 1] -> [2 4 5 1] -> [2 4 1 5]   (the 5 reached the end)
  *
- * Complexidade:
- * - Melhor caso O(n): vetor já ordenado (a 1ª passada não troca nada e o
- *   `swapped == false` encerra o algoritmo).
- * - Caso médio e pior caso O(n^2): pior caso com o vetor em ordem inversa.
- * Estável: sim (só troca quando o da direita é ESTRITAMENTE menor).
- * Memória extra: O(1).
+ * Complexity:
+ * - Best case O(n): already sorted array (the 1st pass swaps nothing and
+ *   `swapped == false` stops the algorithm).
+ * - Average and worst case O(n^2): the worst case is an array in reverse order.
+ * Stable: yes (it only swaps when the right one is STRICTLY smaller).
+ * Extra memory: O(1).
  *
- * @param first Ponteiro para o primeiro elemento do range.
- * @param last Ponteiro para a posição logo após o último elemento.
- * @param cmp Retorna `true` se o 1º argumento é menor que o 2º.
- * @tparam DataType Tipo dos elementos.
- * @tparam Compare Tipo da função de comparação.
+ * @param first Pointer to the first element of the range.
+ * @param last Pointer to the position just past the last element.
+ * @param cmp Returns `true` if the 1st argument is less than the 2nd.
+ * @tparam DataType Type of the elements.
+ * @tparam Compare Type of the comparison function.
  */
 template <typename DataType, typename Compare>
 void bubble(DataType *first, DataType *last, Compare cmp) {
-  // Range vazio: sem isso, std::next(runner) passaria de `last` no laço.
+  // Empty range: without this, std::next(runner) would go past `last`.
   if (first == last) {
     return;
   }
-  bool swapped{false}; // Houve alguma troca na passada atual?
+  bool swapped{false}; // Was there any swap in the current pass?
   do {
-    swapped = false; // De início nenhuma troca é realizada
-    // A cada passada o maior elemento "borbulha" para o fim do range.
-    // Compara cada par de vizinhos (*runner, *next(runner)).
+    swapped = false; // At first, no swap has been made
+    // On each pass the largest element "bubbles up" to the end of the range.
+    // Compare each pair of neighbors (*runner, *next(runner)).
     for (auto runner{first}; std::next(runner) != last; ++runner) {
-      if (cmp(*std::next(runner), *runner)) { // Vizinho da direita é menor?
+      if (cmp(*std::next(runner), *runner)) { // Is the right neighbor smaller?
         std::swap(*runner, *std::next(runner));
         swapped = true;
       }
     }
-    // O último já está na posição definitiva. Encolher o range evita
-    // comparar de novo a parte final, que já está ordenada.
+    // The last one is already in its final position. Shrinking the range
+    // avoids comparing the final part again, since it is already sorted.
     --last;
-    // Para quando uma passada não trocou nada (já ordenado) ou quando sobra
-    // só um elemento.
+    // Stop when a pass made no swaps (already sorted) or when only one
+    // element is left.
   } while (swapped and first != last);
 }
 //}}} BUBBLE SORT
 
 //{{{ SHELL SORT
 /*!
- * Implementação do Shell Sort.
+ * Implementation of the Shell Sort algorithm.
  *
- * Ideia: é um insertion sort que compara elementos a uma distância `gap`, em
- * vez de vizinhos. Com gap grande, os elementos dão "saltos" longos e chegam
- * rápido perto da posição final. O gap diminui a cada rodada (n/2, n/4, ...,
- * 1). Na última rodada (gap == 1) ele é exatamente o insertion sort, mas o
- * vetor já está quase ordenado, que é o melhor caso do insertion.
+ * Idea: it is an insertion sort that compares elements at a distance `gap`
+ * instead of neighbors. With a large gap, elements make long "jumps" and get
+ * close to their final position quickly. The gap shrinks every round (n/2,
+ * n/4, ..., 1). In the last round (gap == 1) it is exactly the insertion sort,
+ * but the array is already almost sorted, which is insertion's best case.
  *
- * Exemplo com [ 5 2 4 1 ] (n = 4):
- *   gap 2: compara posições (0,2) e (1,3) -> [ 4 1 5 2 ]
- *   gap 1: insertion normal                -> [ 1 2 4 5 ]
+ * Example with [ 5 2 4 1 ] (n = 4):
+ *   gap 2: compares positions (0,2) and (1,3) -> [ 4 1 5 2 ]
+ *   gap 1: regular insertion sort             -> [ 1 2 4 5 ]
  *
- * Complexidade: depende da sequência de gaps. Com n/2, n/4, ..., 1 o pior
- * caso é O(n^2), mas na prática é bem mais rápido que insertion, selection e
- * bubble. Melhor caso O(n log n) (vetor já ordenado).
- * Estável: não (os saltos podem passar um elemento por cima de outro igual).
- * Memória extra: O(1).
+ * Complexity: depends on the gap sequence. With n/2, n/4, ..., 1 the worst
+ * case is O(n^2), but in practice it is much faster than insertion, selection
+ * and bubble. Best case O(n log n) (already sorted array).
+ * Stable: no (the jumps may move an element past another equal one).
+ * Extra memory: O(1).
  *
- * @param first Ponteiro para o primeiro elemento do range.
- * @param last Ponteiro para a posição logo após o último elemento.
- * @param cmp Retorna `true` se o 1º argumento é menor que o 2º.
- * @tparam DataType Tipo dos elementos.
- * @tparam Compare Tipo da função de comparação.
+ * @param first Pointer to the first element of the range.
+ * @param last Pointer to the position just past the last element.
+ * @param cmp Returns `true` if the 1st argument is less than the 2nd.
+ * @tparam DataType Type of the elements.
+ * @tparam Compare Type of the comparison function.
  */
 template <typename DataType, typename Compare>
 void shell(DataType *first, DataType *last, Compare cmp) {
-  // É um insertion sort que compara elementos a uma distância `gap`.
-  // O gap começa em n/2 e cai pela metade a cada rodada; com gap == 1
-  // ele vira o insertion sort normal, mas com o vetor já quase ordenado.
+  // It is an insertion sort that compares elements at a distance `gap`.
+  // The gap starts at n/2 and is halved every round; with gap == 1 it
+  // becomes the regular insertion sort, but with the array almost sorted.
   auto n{std::distance(first, last)};
   for (auto gap{n / 2}; gap > 0; gap /= 2) {
-    // Insertion sort "com saltos": igual ao `insertion`, trocando 1 por gap.
+    // Insertion sort "with jumps": same as `insertion`, replacing 1 with gap.
     for (auto runner{first + gap}; runner != last; ++runner) {
-      auto val{*runner}; // Cópia: a posição de runner será sobrescrita no deslocamento.
+      auto val{*runner}; // Copy: runner's position will be overwritten by the shifting.
       auto it{runner};
-      // `it - first >= gap` garante que existe um elemento `gap` casas atrás.
-      while (it - first >= gap and cmp(val, *(it - gap))) { // Compara com o de trás (gap)
-        *it = *(it - gap); // Desloca o de trás `gap` casas para a frente
-        it -= gap;         // anda `gap` casas pra esquerda
+      // `it - first >= gap` ensures there is an element `gap` positions behind.
+      while (it - first >= gap and cmp(val, *(it - gap))) { // Compare with the one `gap` behind
+        *it = *(it - gap); // Shift the one behind `gap` positions forward
+        it -= gap;         // walk `gap` positions to the left
       }
       *it = val;
     }
@@ -357,100 +354,101 @@ void shell(DataType *first, DataType *last, Compare cmp) {
 
 //{{{ MERGE SORT
 /*!
- * Intercala as duas metades ordenadas [first, mid) e [mid, last), deixando
- * o range [first, last) inteiro ordenado.
+ * Merges the two sorted halves [first, mid) and [mid, last), leaving the
+ * whole range [first, last) sorted.
  *
- * Funciona como juntar dois montes de cartas já ordenados: olha a carta do
- * topo de cada monte, pega a menor e repete até um monte acabar.
+ * It works like merging two sorted piles of cards: look at the top card of
+ * each pile, take the smaller one and repeat until one pile runs out.
  *
- * Exemplo: [ 2 5 | 1 4 ] -> pega 1, 2, 4, 5 -> [ 1 2 4 5 ]
+ * Example: [ 2 5 | 1 4 ] -> takes 1, 2, 4, 5 -> [ 1 2 4 5 ]
  *
- * Complexidade: O(n), com n = last - first. Memória extra: O(n/2) (cópia da
- * metade esquerda).
+ * Complexity: O(n), with n = last - first. Extra memory: O(n/2) (copy of the
+ * left half).
  *
- * @param first Início da metade esquerda.
- * @param mid Fim da metade esquerda e início da metade direita.
- * @param last Fim da metade direita.
- * @param cmp Retorna `true` se o 1º argumento é menor que o 2º.
+ * @param first Beginning of the left half.
+ * @param mid End of the left half and beginning of the right half.
+ * @param last End of the right half.
+ * @param cmp Returns `true` if the 1st argument is less than the 2nd.
  */
 template <typename DataType, typename Compare>
 void merge_halves(DataType *first, DataType *mid, DataType *last, Compare cmp) {
-  // Cópia da metade esquerda; a direita pode ficar no lugar, pois a escrita
-  // (out) nunca ultrapassa a leitura da direita (right).
-  // (Se a esquerda não fosse copiada, a escrita em `out` apagaria valores da
-  // esquerda que ainda não foram lidos.)
+  // Copy of the left half; the right half can stay in place, because the
+  // writing position (out) never overtakes the reading of the right (right).
+  // (If the left half were not copied, writing to `out` would overwrite left
+  // values that have not been read yet.)
   std::vector<DataType> left(first, mid);
-  auto l{left.begin()}; // Próximo da metade esquerda (na cópia).
-  auto right{mid};      // Próximo da metade direita (no próprio range).
-  auto out{first};      // Onde o próximo menor será escrito.
-  // Enquanto as duas metades tiverem elementos, escreve o menor dos dois.
+  auto l{left.begin()}; // Next element of the left half (in the copy).
+  auto right{mid};      // Next element of the right half (in the range itself).
+  auto out{first};      // Where the next smallest will be written.
+  // While both halves have elements, write the smaller of the two.
   while (l != left.end() and right != last) {
-    if (cmp(*right, *l)) { // Pega da direita só se for menor (mantém a estabilidade)
+    if (cmp(*right, *l)) { // Take from the right only if it is smaller (keeps stability)
       *out++ = *right++;
     } else {
       *out++ = *l++;
     }
   }
-  // Sobras da esquerda; as sobras da direita já estão na posição certa.
+  // Leftovers from the left half; leftovers from the right are already in place.
   std::copy(l, left.end(), out);
 }
 
 /*!
- * Implementação do Merge Sort.
+ * Implementation of the Merge Sort algorithm.
  *
- * Ideia (dividir e conquistar):
- *   1. DIVIDE o range ao meio;
- *   2. ORDENA cada metade recursivamente;
- *   3. JUNTA as duas metades ordenadas com `merge_halves`.
- * Um range com 0 ou 1 elemento já está ordenado (caso base).
+ * Idea (divide and conquer):
+ *   1. DIVIDE the range in half;
+ *   2. SORT each half recursively;
+ *   3. MERGE the two sorted halves with `merge_halves`.
+ * A range with 0 or 1 element is already sorted (base case).
  *
- * Exemplo com [ 5 2 4 1 ]:
+ * Example with [ 5 2 4 1 ]:
  *   divide: [5 2] [4 1] -> [5] [2] [4] [1]
- *   junta:  [2 5] [1 4] -> [1 2 4 5]
+ *   merge:  [2 5] [1 4] -> [1 2 4 5]
  *
- * Complexidade: O(n log n) em TODOS os casos (log n níveis de divisão, O(n)
- * de trabalho de junção em cada nível). Não depende da organização dos dados.
- * Estável: sim. Memória extra: O(n) (cópias feitas em `merge_halves`).
+ * Complexity: O(n log n) in ALL cases (log n levels of division, O(n) of
+ * merging work on each level). It does not depend on how the data is
+ * organized.
+ * Stable: yes. Extra memory: O(n) (copies made in `merge_halves`).
  *
- * @param first Ponteiro para o primeiro elemento do range.
- * @param last Ponteiro para a posição logo após o último elemento.
- * @param cmp Retorna `true` se o 1º argumento é menor que o 2º.
- * @tparam DataType Tipo dos elementos.
- * @tparam Compare Tipo da função de comparação.
+ * @param first Pointer to the first element of the range.
+ * @param last Pointer to the position just past the last element.
+ * @param cmp Returns `true` if the 1st argument is less than the 2nd.
+ * @tparam DataType Type of the elements.
+ * @tparam Compare Type of the comparison function.
  */
 template <typename DataType, typename Compare>
 void merge(DataType *first, DataType *last, Compare cmp) {
-  // Caso base da recursão: 0 ou 1 elemento, já está ordenado.
+  // Recursion base case: 0 or 1 element, already sorted.
   if (std::distance(first, last) <= 1) {
     return;
   }
-  auto mid{first + (last - first) / 2}; // Meio do range.
-  merge(first, mid, cmp);  // Ordena a metade esquerda
-  merge(mid, last, cmp);   // Ordena a metade direita
-  merge_halves(first, mid, last, cmp); // Junta as duas metades
+  auto mid{first + (last - first) / 2}; // Middle of the range.
+  merge(first, mid, cmp);  // Sort the left half
+  merge(mid, last, cmp);   // Sort the right half
+  merge_halves(first, mid, last, cmp); // Merge both halves
 }
 //}}} MERGE SORT
 
 //{{{ QUICK SORT
 /*!
- * Reordena [first, last) de modo que os elementos **menores** que o pivô
- * fiquem antes dele, e os maiores ou iguais, depois.
+ * Reorders [first, last) so that the elements **less** than the pivot come
+ * before it, and the greater or equal ones come after it.
  *
- * Usa dois ponteiros:
- * - `fast` percorre o range examinando cada elemento;
- * - `slow` marca onde o próximo elemento menor que o pivô deve ser colocado.
- * Invariante: [first, slow) só tem elementos menores que o pivô e
- * [slow, fast) só tem elementos maiores ou iguais.
- * No fim, o pivô é trocado com *slow e fica entre as duas partes, na sua
- * posição definitiva.
+ * Uses two pointers:
+ * - `fast` walks through the range examining each element;
+ * - `slow` marks where the next element less than the pivot must be placed.
+ * Invariant: [first, slow) only holds elements less than the pivot and
+ * [slow, fast) only holds elements greater than or equal to it.
+ * At the end, the pivot is swapped with *slow and sits between the two parts,
+ * in its final position.
  *
- * Exemplo com [ 5 2 4 1 3 ] (pivô = 3, o último):
- *   menores que 3 vão para o início -> [ 2 1 | 3 | 5 4 ]
+ * Example with [ 5 2 4 1 3 ] (pivot = 3, the last one):
+ *   elements less than 3 go to the beginning -> [ 2 1 | 3 | 5 4 ]
  *
- * @note Assume que o pivô é o último elemento do range.
- * @note O parâmetro `last` não é usado (o laço vai até o `pivot`); ele fica
- * para manter o formato [first, last) das outras funções.
- * @return Ponteiro para a nova posição do pivô.
+ * @note Assumes the pivot is the last element of the range.
+ * @note The `last` parameter is not used (the loop goes up to `pivot`); it is
+ * kept to follow the same [first, last) format of the other functions.
+ * @return Pointer to the new position of the pivot.
  */
 template <typename DataType, typename Compare>
 DataType *partition(DataType *first, DataType *last, DataType *pivot,
@@ -458,94 +456,96 @@ DataType *partition(DataType *first, DataType *last, DataType *pivot,
   auto fast{first};
   auto slow{first};
   while (fast != pivot) {
-    if (comp(*fast, *pivot)) {   // *fast é menor que o pivô?
-      std::swap(*slow, *fast);   // manda-o para a parte dos menores
-      ++slow;                    // e a parte dos menores cresce
+    if (comp(*fast, *pivot)) {   // Is *fast less than the pivot?
+      std::swap(*slow, *fast);   // send it to the "less than" part
+      ++slow;                    // and the "less than" part grows
     }
     ++fast;
   }
-  std::swap(*pivot, *slow); // Pivô vai para o meio, entre menores e maiores.
-  return slow; // retorna a posicao do elemento que esta em slow
+  std::swap(*pivot, *slow); // The pivot goes to the middle, between both parts.
+  return slow; // returns the position of the element at slow
 }
 
 /*!
- * Encontra a mediana entre o primeiro, o do meio e o último elemento do range
- * e a coloca na última posição, para ser usada como pivô pelo `partition`.
- * Evita o pior caso O(n^2) em arranjos já ordenados ou em ordem inversa.
+ * Finds the median among the first, the middle and the last elements of the
+ * range and places it in the last position, to be used as the pivot by
+ * `partition`. Avoids the O(n^2) worst case on sorted or reversed arrays.
  *
- * Por que é necessário: se o pivô fosse sempre o último elemento, num vetor já
- * ordenado (ou invertido) ele seria sempre o maior (ou o menor). A partição
- * ficaria com n-1 elementos de um lado e 0 do outro, gerando n chamadas
- * recursivas e estourando a pilha (seção 5.6 do PDF). A mediana de três
- * valores nunca é o maior nem o menor deles, o que equilibra a partição.
+ * Why it is needed: if the pivot were always the last element, in an already
+ * sorted (or reversed) array it would always be the largest (or the smallest).
+ * The partition would leave n-1 elements on one side and 0 on the other,
+ * producing n recursive calls and overflowing the stack (section 5.6 of the
+ * project description). The median of three values is never the largest nor
+ * the smallest of them, which balances the partition.
  *
- * Como decide: compara first com last e depois com median para descobrir qual
- * dos três é o maior. A mediana é então o maior entre os outros dois.
+ * How it decides: compares first with last and then with median to find out
+ * which of the three is the largest. The median is then the larger of the
+ * other two.
  *
- * @note Assume um range não vazio.
+ * @note Assumes a non-empty range.
  */
 template <typename DataType, typename Compare>
 void median_of_3(DataType *first, DataType *last, Compare comp) {
-  auto back{std::prev(last)};               // último elemento válido
-  auto median{first + (last - first) / 2};  // elemento do meio
+  auto back{std::prev(last)};               // last valid element
+  auto median{first + (last - first) / 2};  // middle element
 
   if (comp(*back, *first)) {     // first > last
-    if (comp(*median, *first)) { // first é o maior -> mediana é o maior entre median e last
+    if (comp(*median, *first)) { // first is the largest -> median is the larger of median and last
       if (comp(*back, *median)) {
         std::swap(*median, *back);
-      } // senão last já é a mediana
-    } else { // median >= first > last -> first é a mediana
+      } // otherwise last is already the median
+    } else { // median >= first > last -> first is the median
       std::swap(*first, *back);
     }
   } else {                       // first <= last
-    if (comp(*median, *back)) {  // last é o maior -> mediana é o maior entre first e median
+    if (comp(*median, *back)) {  // last is the largest -> median is the larger of first and median
       if (comp(*median, *first)) {
         std::swap(*first, *back);
       } else {
         std::swap(*median, *back);
       }
-    } // senão median >= last >= first -> last já é a mediana
+    } // otherwise median >= last >= first -> last is already the median
   }
 }
 
 /*!
  * Quick sort implementation.
  *
- * Ideia (dividir e conquistar):
- *   1. escolhe um pivô (mediana de 3, colocada no fim do range);
- *   2. PARTICIONA: menores que o pivô à esquerda, maiores ou iguais à direita;
- *      o pivô fica na posição definitiva;
- *   3. ordena recursivamente a parte esquerda e a parte direita.
- * Diferente do merge sort, o trabalho pesado é feito ANTES da recursão (na
- * partição) e não há etapa de junção.
+ * Idea (divide and conquer):
+ *   1. choose a pivot (median of 3, placed at the end of the range);
+ *   2. PARTITION: less than the pivot on the left, greater or equal on the
+ *      right; the pivot ends up in its final position;
+ *   3. recursively sort the left part and the right part.
+ * Unlike merge sort, the heavy work is done BEFORE the recursion (in the
+ * partition) and there is no merging step.
  *
- * Exemplo com [ 5 2 4 1 3 ]:
- *   pivô 3 -> [ 2 1 ] 3 [ 5 4 ] -> ordena cada lado -> [ 1 2 3 4 5 ]
+ * Example with [ 5 2 4 1 3 ]:
+ *   pivot 3 -> [ 2 1 ] 3 [ 5 4 ] -> sort each side -> [ 1 2 3 4 5 ]
  *
- * Complexidade:
- * - Melhor caso e caso médio O(n log n): partições equilibradas.
- * - Pior caso O(n^2): partições sempre desequilibradas. A mediana de 3 evita
- *   isso nos vetores ordenados e invertidos.
- * Estável: não. Memória extra: O(log n) em média (pilha da recursão).
+ * Complexity:
+ * - Best and average case O(n log n): balanced partitions.
+ * - Worst case O(n^2): always unbalanced partitions. The median of 3 avoids
+ *   this on sorted and reversed arrays.
+ * Stable: no. Extra memory: O(log n) on average (recursion stack).
  *
- * @param first Ponteiro para o primeiro elemento do range.
- * @param last Ponteiro para a posição logo após o último elemento.
- * @param comp Retorna `true` se o 1º argumento é menor que o 2º.
- * @tparam DataType Tipo dos elementos.
- * @tparam Compare Tipo da função de comparação.
+ * @param first Pointer to the first element of the range.
+ * @param last Pointer to the position just past the last element.
+ * @param comp Returns `true` if the 1st argument is less than the 2nd.
+ * @tparam DataType Type of the elements.
+ * @tparam Compare Type of the comparison function.
  */
 template <typename DataType, typename Compare>
 void quick(DataType *first, DataType *last, Compare comp) {
-  // Caso base da recursão: 0 ou 1 elemento para ordenar,
-  // neste caso, nada a fazer, já está ordenado.
+  // Recursion base case: 0 or 1 element to sort,
+  // in this case there is nothing to do, it is already sorted.
   if (std::distance(first, last) <= 1) {
     return;
   }
-  median_of_3(first, last, comp); // a mediana vai para o fim e vira o pivô
+  median_of_3(first, last, comp); // the median goes to the end and becomes the pivot
   auto pivot = partition(first, last, std::prev(last), comp);
-  // O pivô já está no lugar certo; falta ordenar os dois lados dele.
-  quick(first, pivot, comp);           // lado dos menores: [first, pivot)
-  quick(std::next(pivot), last, comp); // lado dos maiores: (pivot, last)
+  // The pivot is already in place; both of its sides still need sorting.
+  quick(first, pivot, comp);           // "less than" side: [first, pivot)
+  quick(std::next(pivot), last, comp); // "greater or equal" side: (pivot, last)
 }
 //}}} QUICK SORT
 }; // namespace sa
