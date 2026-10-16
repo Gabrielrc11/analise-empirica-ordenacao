@@ -60,19 +60,32 @@ template <typename FwrdIt> std::string to_string(FwrdIt first, FwrdIt last) {
  */
 template <typename DataType, typename Comparator>
 void radix(DataType *first, DataType *last, Comparator /*unused*/) {
+  if (first == last) {
+    return;
+  }
   // [1] Determine how many digits the largest integer in the incoming range
   // has.
+  auto largest{*std::max_element(first, last)};
   size_t n_digits{0};
+  do {
+    ++n_digits;
+    largest /= 10;
+  } while (largest > 0);
+  DataType divisor{1}; // 1, 10, 100, ... seleciona o i-ésimo dígito
   // [2] Traverse the entire range 'n_digits' times, from the less significant
   // to the most significant (i.e. from left to right).
   for (size_t i{0}; i < n_digits; ++i) {
     // [a]=== Buckets creation.
     // We create the 10 buckets each iteration so that they start empty every
     // time through.
+    std::array<std::vector<DataType>, 10> buckets;
 
     // [b]=== Range traversal and values distriburion into buckets.
     // For each value of the range we need to examine i-th less significant
     // digit so that we can assign the value to the corresponding bucket.
+    std::for_each(first, last, [&](const DataType &value) {
+      buckets[(value / divisor) % 10].push_back(value);
+    });
 
     // ==============================================================
     // What the for_each above does is:
@@ -92,6 +105,11 @@ void radix(DataType *first, DataType *last, Comparator /*unused*/) {
     // ... copy the bucket's stored values back into the range, and
     // ...at the same time, update the destination pointer for the next
     // iteration.
+    auto dest{first};
+    for (const auto &bucket : buckets) {
+      dest = std::copy(bucket.begin(), bucket.end(), dest);
+    }
+    divisor *= 10; // Próximo dígito.
   } // for to traverse the digits.
 }
 //}}} RADIX SORT
@@ -165,14 +183,58 @@ void bubble(DataType *first, DataType *last, Compare cmp) {
 //{{{ SHELL SORT
 template <typename DataType, typename Compare>
 void shell(DataType *first, DataType *last, Compare cmp) {
-  // TODO
+  // É um insertion sort que compara elementos a uma distância `gap`.
+  // O gap começa em n/2 e cai pela metade a cada rodada; com gap == 1
+  // ele vira o insertion sort normal, mas com o vetor já quase ordenado.
+  auto n{std::distance(first, last)};
+  for (auto gap{n / 2}; gap > 0; gap /= 2) {
+    for (auto runner{first + gap}; runner != last; ++runner) {
+      auto val{*runner}; // Cópia: a posição de runner será sobrescrita no deslocamento.
+      auto it{runner};
+      while (it - first >= gap and cmp(val, *(it - gap))) { // Compara com o de trás (gap)
+        *it = *(it - gap); // Desloca o de trás `gap` casas para a frente
+        it -= gap;         // anda `gap` casas pra esquerda
+      }
+      *it = val;
+    }
+  }
 }
 //}}} SHELL SORT
 
 //{{{ MERGE SORT
+/*!
+ * Intercala as duas metades ordenadas [first, mid) e [mid, last), deixando
+ * o range [first, last) inteiro ordenado.
+ */
+template <typename DataType, typename Compare>
+void merge_halves(DataType *first, DataType *mid, DataType *last, Compare cmp) {
+  // Cópia da metade esquerda; a direita pode ficar no lugar, pois a escrita
+  // (out) nunca ultrapassa a leitura da direita (right).
+  std::vector<DataType> left(first, mid);
+  auto l{left.begin()};
+  auto right{mid};
+  auto out{first};
+  while (l != left.end() and right != last) {
+    if (cmp(*right, *l)) { // Pega da direita só se for menor (mantém a estabilidade)
+      *out++ = *right++;
+    } else {
+      *out++ = *l++;
+    }
+  }
+  // Sobras da esquerda; as sobras da direita já estão na posição certa.
+  std::copy(l, left.end(), out);
+}
+
 template <typename DataType, typename Compare>
 void merge(DataType *first, DataType *last, Compare cmp) {
-  // TODO
+  // Caso base da recursão: 0 ou 1 elemento, já está ordenado.
+  if (std::distance(first, last) <= 1) {
+    return;
+  }
+  auto mid{first + (last - first) / 2};
+  merge(first, mid, cmp);  // Ordena a metade esquerda
+  merge(mid, last, cmp);   // Ordena a metade direita
+  merge_halves(first, mid, last, cmp); // Junta as duas metades
 }
 //}}} MERGE SORT
 
