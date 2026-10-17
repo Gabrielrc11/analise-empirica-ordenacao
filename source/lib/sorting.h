@@ -547,6 +547,52 @@ void quick(DataType *first, DataType *last, Compare comp) {
   quick(first, pivot, comp);           // "less than" side: [first, pivot)
   quick(std::next(pivot), last, comp); // "greater or equal" side: (pivot, last)
 }
+
+/*!
+ * QuickInsertionSort: quick sort combined with insertion sort.
+ *
+ * Idea: same as `quick`, with ONE difference in the base case. When the
+ * sub-range has `M` elements or fewer, instead of dividing it further, it is
+ * sorted by `insertion`.
+ *
+ * Why it may be faster: near the end of the recursion, quick sort makes many
+ * calls on tiny ranges, and each one pays for the median, the partition and
+ * the function call itself. For small ranges, insertion sort has a very low
+ * fixed cost and finishes faster, even though it is O(n^2). If `M` is too
+ * large, however, insertion's O(n^2) starts to dominate.
+ * Finding the "ideal" `M` is question (h) of section 6 of the project
+ * description.
+ *
+ * `M` is a fixed constant inside the function: change its value manually and
+ * recompile to test another `M`. With M = 1 it behaves exactly like `quick`.
+ *
+ * Complexity: the same as `quick` (O(n log n) average, O(n^2) worst case). The
+ * difference is in the constant factor, i.e., in the measured running time.
+ * Stable: no. Extra memory: O(log n) on average (recursion stack).
+ *
+ * @param first Pointer to the first element of the range.
+ * @param last Pointer to the position just past the last element.
+ * @param comp Returns `true` if the 1st argument is less than the 2nd.
+ * @tparam DataType Type of the elements.
+ * @tparam Compare Type of the comparison function.
+ */
+template <typename DataType, typename Compare>
+void quick_insertion(DataType *first, DataType *last, Compare comp) {
+  // Maximum sub-range size sorted by insertion sort. Change it manually.
+  constexpr std::ptrdiff_t M{10};
+
+  // Base case: small sub-range (<= M elements), insertion sort handles it.
+  // It also covers 0 or 1 element, where insertion does nothing.
+  if (std::distance(first, last) <= M) {
+    insertion(first, last, comp);
+    return;
+  }
+  // The rest is exactly the same as `quick`.
+  median_of_3(first, last, comp); // the median goes to the end and becomes the pivot
+  auto pivot = partition(first, last, std::prev(last), comp);
+  quick_insertion(first, pivot, comp);           // "less than" side
+  quick_insertion(std::next(pivot), last, comp); // "greater or equal" side
+}
 //}}} QUICK SORT
 }; // namespace sa
 #endif // SORTING_H
