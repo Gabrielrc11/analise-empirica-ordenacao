@@ -110,6 +110,7 @@ template <typename T> struct DataSet {
     } else if (current() == SORTED_25) {
       return "sorted_25";
     }
+    return "unknown";
   }
 
   /**
