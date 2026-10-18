@@ -32,7 +32,6 @@ build/*.o
 .*.swp
 
 # Extra files
-data/*
 .DS_Store
 
 *.aux
