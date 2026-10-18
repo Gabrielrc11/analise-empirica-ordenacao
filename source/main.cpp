@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 #include <cstring>
+#include <filesystem>
 using std::function;
 
 #include "lib/sorting.h"
@@ -184,10 +185,13 @@ int main(int argc, char *argv[]) {
 
   DataSet<value_type> dataset{{NON_DECREASING, NON_INCREASING, ALL_RANDOM, SORTED_75, SORTED_50, SORTED_25}, RunningOptions::max_sample_sz};
 
+  const std::filesystem::path data_dir{"data"};
+  std::filesystem::create_directories(data_dir);
+
   // FOR EACH DATA SCENARIO DO...
   while (not dataset.has_ended()) {
     // Open the output file for this dataset sceneario.
-    std::ofstream out_file{dataset.name() + ".csv"};
+    std::ofstream out_file{data_dir / (dataset.name() + ".csv")};
     out_file << "n";
     for (const auto &algorithm : selected) {
       out_file << ',' << algorithm.name;
