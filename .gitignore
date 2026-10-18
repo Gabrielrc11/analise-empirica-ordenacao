@@ -36,3 +36,6 @@ data/*
 .DS_Store
 
 *.aux
+
+# Relatório (por enquanto fora do repositório)
+docs/Relatorio/
