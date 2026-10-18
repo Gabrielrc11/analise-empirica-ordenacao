@@ -17,6 +17,7 @@
 using std::function;
 
 #include "lib/sorting.h"
+#include "lib/dataset.h"
 
 //== ALIASES
 
@@ -181,20 +182,27 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  // TODO: Create DataSets here.
-  DataSet<value_type> dataset{ALL_RANDOM, SORTED_25};
+  DataSet<value_type> dataset{{NON_DECREASING, NON_INCREASING, ALL_RANDOM, SORTED_75, SORTED_50, SORTED_25}, RunningOptions::max_sample_sz};
 
   // FOR EACH DATA SCENARIO DO...
   while (not dataset.has_ended()) {
     // Open the output file for this dataset sceneario.
-    // TODO... out_file
+    std::ofstream out_file{dataset.name() + ".csv"};
+    out_file << "n";
+    for (const auto &algorithm : selected) {
+      out_file << ',' << algorithm.name;
+    }
+    out_file << '\n';
 
     // Sample step defines the increase in size for each new array.
     size_type sample_step{opts.sample_step()};
     // FOR EACH SAMPLE SIZE DO...
     for (auto ns{0}; ns < opts.n_samples; ++ns) {
+      size_type sample_sz{static_cast<size_type>(RunningOptions::min_sample_sz) + ns * sample_step};
+      dataset.prepare(sample_sz);
+      data_line << sample_sz;
       // FOR EACH SORTING ALGORITHM DO...
-      value_type i = 0;
+      size_t i = 0;
       while (i < selected.size()) {
         // Reset the duration mean
         duration_t elapsed_time_mean{0.0};
@@ -204,6 +212,7 @@ int main(int argc, char *argv[]) {
         // each dependent variable.
         // FOR EACH RUN DO...
         for (auto ct_run(0); ct_run < opts.n_runs; ++ct_run) {
+          dataset.reset();
           auto start = std::chrono::steady_clock::now();
           //================================================================================
           algorithm.fn(dataset.begin_data(), dataset.end_data(), compare);
@@ -216,9 +225,7 @@ int main(int argc, char *argv[]) {
               elapsed_time_mean +
               (diff - elapsed_time_mean) / static_cast<double>(ct_run + 1);
         }
-        // TODO: Store the formatted elapsed time in the data line information.
-        data_line << std::chrono::duration<double, std::milli>(
-            elapsed_time_mean.count());
+        data_line << ',' << std::fixed << std::setprecision(FormattingOptions::precision) << std::chrono::duration<double, std::milli>(elapsed_time_mean).count();
 
         i++;
       }
