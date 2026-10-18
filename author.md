@@ -16,29 +16,29 @@ Marque cada item abaixo com os seguintes símbolos
     ❌: não consegui terminar ou nem tentei.
     ❗: começei a fazer mas não consegui terminar.
 
-- [ ] Insertion sort
-- [ ] Selection sort
-- [ ] Bubble sort
-- [ ] Shell sort
-- [ ] Quick sort
-- [ ] Merge sort
-- [ ] Radix sort
+- [✅] Insertion sort
+- [✅] Selection sort
+- [✅] Bubble sort
+- [✅] Shell sort
+- [✅] Quick sort
+- [✅] Merge sort
+- [✅] Radix sort
 
 ## Indique quais dos cenários de dados abaixo você conseguiu simular nos experimentos
 
     ✅: testei este cenário
     ❌: não consegui testar este cenário
 
-- [ ] todos randômicos
-- [ ] parcialmente ordenado (75%)
-- [ ] parcialmente ordenado (50%)
-- [ ] parcialmente ordenado (25%)
-- [ ] dados em ordem não-decrescente
-- [ ] dados em ordem não-crescente
+- [✅] todos randômicos
+- [✅] parcialmente ordenado (75%)
+- [✅] parcialmente ordenado (50%)
+- [✅] parcialmente ordenado (25%)
+- [✅] dados em ordem não-decrescente
+- [✅] dados em ordem não-crescente
 
 ## Escreva a quantidade de amostras coletadas por experimento
 
-- Utilizei _XXX_ amostras por experimento
+- Utilizei 33 amostras por experimento (tamanhos de 256 a 65.536, com 5 execuções por amostra)
 
 ## Indique quais das perguntas abaixo foram respondidas no relatório
 
@@ -59,31 +59,12 @@ Marque cada item abaixo com os seguintes símbolos
 
 ## Dificuldades encontradas
 
-Descreva aqui eventuais dificuldades que você enfrentou ao desenolver o projeto.
-
-Aqui alguns exemplos (não exaustivos) de possíveis dificuldades:
-
-- Sintaxe do C++ da linguagem,
-- Ferramentas utilizadas,
-- Mecanismos de submissão,
-- Dificuldade com os algoritmos,
-- Problemas pessoais,
-- Outra forma não citada acima.
+Gabriel: Dificuldade com Overleaf e na preparação do Dataset.
 
 ## Utilização de Inteligência Artificial
 
-Indique aqui se você usou algum tipo de IA, modelo usado e finalidade.
-
-Exemplos de finalidades:
-
-- Tutoria, explicando conceitos,
-- Gerar documentação para o código no formato doxygen,
-- Sugestões de estratégias,
-- Geração de gráficos,
-- Explicação do enunciado do projeto,
-- Explicação sobre erros de compilação,
-- _Implementar a questão por você_ (😱),
-- Outra forma não citada acima.
+Gabriel: Utilizei para tutoria, explicando conceitos, gerar algumas documentações e explicações sobre o projeto.
+Jonatas:
 
 ---
 

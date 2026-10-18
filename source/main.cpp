@@ -53,7 +53,7 @@ void print_diff(const std::chrono::time_point<std::chrono::steady_clock> &start,
 /// The running options
 struct RunningOptions {
   constexpr static size_t min_sample_sz{256};     //!< Minimum sample size.
-  constexpr static size_t max_sample_sz{1048576}; //!< Maximum sample size.
+  constexpr static size_t max_sample_sz{65536};   //!< Maximum sample size.
   int n_samples{33}; //!< The number of samples to collect.
   int n_runs{5};   //!< How many runs per average.
   std::vector<std::string> algorithms;
