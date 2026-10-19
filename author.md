@@ -38,7 +38,7 @@ Marque cada item abaixo com os seguintes símbolos
 
 ## Escreva a quantidade de amostras coletadas por experimento
 
-- Utilizei 33 amostras por experimento (tamanhos de 256 a 65.536, com 5 execuções por amostra)
+- Utilizei 33 amostras por experimento (tamanhos de 256 a 1048576, com 5 execuções por amostra)
 
 ## Indique quais das perguntas abaixo foram respondidas no relatório
 
