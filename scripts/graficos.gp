@@ -57,6 +57,7 @@ set linetype 8 lc rgb "#7f7f7f" pt 11 ps 0.6 lw 1.5
 # ---- Common style -----------------------------------------------------------
 set grid lc rgb "#dddddd"
 set key top left Left reverse box opaque
+unset title  # no title inside the charts: the report caption describes them
 set xlabel "Tamanho da amostra (n)"
 set format x "%.0s%c"   # 200k, 400k, 1M, ...
 set xrange [0:1100000]
@@ -77,9 +78,18 @@ do for [s in scenarios] {
     if (strlen(cmd)) {
         set output sprintf("%s/%s_quadraticos.pdf", outdir, s)
         set ylabel "Tempo (s)"
-        set title scen_label(s) . " — algoritmos O(n^2)"
+        # Sorted input: insertion and bubble take ~1 ms against ~26 min of
+        # selection, so a logarithmic time axis is used to show all three.
+        if (s eq "non_decreasing") {
+            set logscale y
+            set format y "10^{%L}"
+            set ylabel "Tempo (s, escala log)"
+            set key top left Left reverse
+        }
         eval("plot " . cmd)
         unset output
+        unset logscale y
+        set format y "% h"
     }
 
     # --- O(n log n) algorithms + radix ---
@@ -94,7 +104,6 @@ do for [s in scenarios] {
     if (strlen(cmd)) {
         set output sprintf("%s/%s_nlogn.pdf", outdir, s)
         set ylabel "Tempo (ms)"
-        set title scen_label(s) . " — algoritmos O(n log n) e radix"
         eval("plot " . cmd)
         unset output
     }
@@ -114,7 +123,6 @@ do for [s in scenarios] {
         set logscale y
         set format y "10^{%L}"
         set key bottom right Left reverse
-        set title scen_label(s) . " — todos os algoritmos"
         eval("plot " . cmd)
         unset output
         unset logscale y
@@ -176,14 +184,12 @@ set samples 300
 if (strlen(fits_quad)) {
     set output outdir . "/ajuste_aleatorio_quadraticos.pdf"
     set ylabel "Tempo (s)"
-    set title "100% aleatório — medições e curvas ajustadas (O(n^2))"
     eval("plot " . fits_quad)
     unset output
 }
 if (strlen(fits_nlogn)) {
     set output outdir . "/ajuste_aleatorio_nlogn.pdf"
     set ylabel "Tempo (ms)"
-    set title "100% aleatório — medições e curvas ajustadas (O(n log n) e radix)"
     eval("plot " . fits_nlogn)
     unset output
 }
@@ -216,7 +222,6 @@ if (|$QI| > 0) {
         quick_time = NaN
     }
     set output outdir . "/quick_vs_quickinsertion.pdf"
-    set title "Quick sort x QuickInsertionSort (100% aleatório, n = 2^{20})"
     set xlabel "M (tamanho máximo do sub-range ordenado pelo insertion sort)"
     set ylabel "Tempo (ms)"
     set format x "%g"
