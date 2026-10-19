@@ -38,7 +38,7 @@ Marque cada item abaixo com os seguintes símbolos
 
 ## Escreva a quantidade de amostras coletadas por experimento
 
-- Utilizei 33 amostras por experimento (tamanhos de 256 a 1048576, com 5 execuções por amostra)
+-  Utilizamos 33 amostras por experimento (tamanhos de 256 a 1048576, com 5 execuções por amostra). Para insertion, selection e bubble, usei 9 amostras com 1 execução cada, pelo tempo que o experimento completo levaria (explicado na sessão dificuldades)
 
 ## Indique quais das perguntas abaixo foram respondidas no relatório
 
@@ -60,12 +60,13 @@ Marque cada item abaixo com os seguintes símbolos
 ## Dificuldades encontradas
 
 Gabriel: Dificuldade com Overleaf e na preparação do Dataset.
-Jônatas: Dificuldade em entender complexidade dos algoritmos em geral. Dificuldade na implementação do MergeSort e Radix. 
+Jônatas: Dificuldade em entender complexidade dos algoritmos em geral. Dificuldade na implementação do MergeSort e Radix. Dificuldade em entender o por que dos picos do shell. 
 
 ## Utilização de Inteligência Artificial
 
 Gabriel: Utilizei para tutoria, explicando conceitos, gerar algumas documentações e explicações sobre o projeto.
-Jonatas: Implementação de script para graficos do gnuplot. Documentação doxygen. Tutoria em como reduzir o tempo de medida considerando 2^20 elementos, com 33 amostras rodando 5 vezes. Aí executamos os mesmos 2^20 elementos com apenas 9 amostras rodando apenas 1 vez e os 3 quadráticos em paralelo. Ajuda pra entender complexidade dos algoritmos. 
+Jonatas: Implementação de script para graficos do gnuplot. Documentação doxygen. Tutoria em como reduzir o tempo de medida considerando 2^20 elementos, com 33 amostras rodando 5 vezes. Aí executamos os mesmos 2^20 elementos com apenas 9 amostras rodando apenas 1 vez e os 3 quadráticos em paralelo. Ajuda pra entender complexidade dos algoritmos. Fit do gnuplot para encontrar os valores de a da sessão 4.6. 
+
 
 ---
 
